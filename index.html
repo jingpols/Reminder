@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SquadList — Shared Checklists & Reminders</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(156, 163, 175, 0.4); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(107, 114, 128, 0.6); }
+
+        .messenger-gradient {
+            background: linear-gradient(135deg, #0084ff 0%, #a033ff 55%, #ff5280 100%);
+        }
+        .check-anim {
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .item-enter {
+            animation: slideUp 0.22s ease-out forwards;
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-enter {
+            animation: toastIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+        <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+            <!-- Left: Menu Toggle & Logo -->
+            <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                <button id="openSidebarBtn" type="button" class="lg:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" aria-label="Open My Lists">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl messenger-gradient flex items-center justify-center text-white shadow-sm shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                            <path d="M18 6L7 17l-5-5"></path>
+                            <path d="M22 10l-7.5 7.5L13 16"></path>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">SquadList</h1>
+                        <p id="connectionStatus" class="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1 leading-none">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            Syncing...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Actions -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Notification Toggle -->
+                <button id="notifToggleBtn" type="button" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Toggle reminder notifications" aria-label="Toggle reminder notifications">
+                    <svg id="notifIconOff" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        <path d="M18.63 13A17.89 17.89 0 0 1 18 8"></path>
+                        <path d="M6.26 6.26A5.86 5.86 0 0 0 6 8c0 7-3 9-3 9h14"></path>
+                        <path d="M18 8a6 6 0 0 0-9.33-5"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                    </svg>
+                    <svg id="notifIconOn" class="w-5 h-5 hidden text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                </button>
+
+                <!-- Dark/Light Mode Toggle -->
+                <button id="themeToggleBtn" type="button" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors" title="Toggle theme" aria-label="Toggle theme">
+                    <svg class="w-5 h-5 dark:hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+
+                <!-- Nickname Chip -->
+                <button id="nicknameBtn" type="button" class="hidden sm:flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors text-xs font-medium">
+                    <span id="myAvatar" class="w-6 h-6 rounded-full bg-indigo-500 text-white flex items-center justify-center text-[10px] font-bold">?</span>
+                    <span id="myNicknameLabel" class="max-w-[90px] truncate">Set Name</span>
+                </button>
+
+                <!-- Share to Messenger Primary CTA -->
+                <button id="shareMessengerBtn" type="button" class="messenger-gradient text-white px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-sm hover:opacity-95 active:scale-[0.98] transition-all flex items-center gap-1.5">
+                    <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.512 3.713 7.21V22l3.405-1.869c.909.252 1.871.388 2.882.388 5.523 0 10-4.145 10-9.276C22 6.145 17.523 2 12 2zm1.007 12.463l-2.548-2.717-4.97 2.717 5.467-5.804 2.611 2.717 4.907-2.717-5.467 5.804z"/>
+                    </svg>
+                    <span class="hidden sm:inline">Share</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="flex-1 max-w-6xl w-full mx-auto flex relative">
+
+        <!-- Sidebar Drawer Backdrop (Mobile) -->
+        <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+
+        <!-- Left Sidebar: My Lists -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-50 w-72 bg-white dark:bg-slate-900 lg:bg-transparent lg:dark:bg-transparent border-r border-slate-200 dark:border-slate-800 lg:border-r-0 p-4 flex flex-col gap-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+            <div class="flex items-center justify-between lg:hidden pb-2 border-b border-slate-200 dark:border-slate-800">
+                <span class="font-bold text-base">My Lists</span>
+                <button id="closeSidebarBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close sidebar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Mobile Nickname Card -->
+            <button id="mobileNicknameBtn" type="button" class="sm:hidden flex items-center gap-2.5 p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-left">
+                <span id="mobileMyAvatar" class="w-8 h-8 rounded-full bg-indigo-500 text-white flex items-center justify-center text-xs font-bold shrink-0">?</span>
+                <div class="min-w-0">
+                    <div id="mobileMyNicknameLabel" class="text-sm font-semibold truncate">Set your nickname</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Tap to edit display name</div>
+                </div>
+            </button>
+
+            <!-- Create / Join Actions -->
+            <div class="grid grid-cols-2 gap-2">
+                <button id="newListBtn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                    New List
+                </button>
+                <button id="joinListBtn" type="button" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                        <polyline points="10 17 15 12 10 7"></polyline>
+                        <line x1="15" y1="12" x2="3" y2="12"></line>
+                    </svg>
+                    Join Code
+                </button>
+            </div>
+
+            <!-- Saved Lists Section -->
+            <div class="flex-1 overflow-y-auto pr-1">
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-2 mb-2">Saved Checklists</h2>
+                <div id="savedListsContainer" class="flex flex-col gap-1.5">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- Room Info Footer -->
+            <div class="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 text-xs text-slate-600 dark:text-slate-300">
+                <div class="font-semibold text-indigo-700 dark:text-indigo-300 mb-1 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M12 2l2.4 7.4H22l-6 4.6 2.3 7L12 16.4 5.7 21l2.3-7-6-4.6h7.6z"></path>
+                    </svg>
+                    Tip for Messenger
+                </div>
+                Share your room code or formatted checklist directly into your group chat so everyone stays in sync!
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-3 sm:p-6 pb-24 sm:pb-12 min-w-0">
+            <div class="max-w-3xl mx-auto flex flex-col gap-4 sm:gap-5">
+
+                <!-- Active List Header Card -->
+                <section class="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                    <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span id="activeListEmoji" class="text-3xl sm:text-4xl select-none">🏖️</span>
+                            <div class="min-w-0">
+                                <h2 id="activeListTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight truncate">Beach Trip Packing</h2>
+                                <div class="flex flex-wrap items-center gap-2 mt-1">
+                                    <button id="copyRoomCodeBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 transition-colors" title="Copy room code">
+                                        <span>CODE:</span>
+                                        <span id="activeListCode">------</span>
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                        </svg>
+                                    </button>
+                                    <span id="activeListMeta" class="text-xs text-slate-500 dark:text-slate-400">Ready to share</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 sm:gap-3">
+                            <!-- Live Online Member Avatars -->
+                            <div id="roomMembersAvatars" class="flex items-center -space-x-2" title="Active room members"></div>
+                            <button id="clearCompletedBtn" type="button" class="hidden text-xs font-semibold px-3 py-1.5 rounded-xl text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors">
+                                Clear Done
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    <div>
+                        <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+                            <span id="progressText" class="text-slate-600 dark:text-slate-300">0 of 0 completed</span>
+                            <span id="progressPercent" class="text-indigo-600 dark:text-indigo-400">0%</span>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div id="progressBar" class="h-full messenger-gradient rounded-full transition-all duration-300 ease-out" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Activity Feed -->
+                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                        <button id="toggleActivityBtn" type="button" class="w-full flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
+                            <span class="flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                                </svg>
+                                Recent Group Activity
+                            </span>
+                            <svg id="activityChevron" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                        <div id="activityFeedContainer" class="hidden mt-2.5 max-h-40 overflow-y-auto flex flex-col gap-1.5 pr-1">
+                            <div class="text-[11px] text-slate-400 italic py-1">No recent activity yet.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Quick Add Item Card -->
+                <section class="bg-white dark:bg-slate-900 rounded-3xl p-3 sm:p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                    <form id="addItemForm" class="flex flex-col gap-3">
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="text"
+                                id="newItemInput"
+                                placeholder="Add a reminder or item (e.g., Sunscreen, Ice bag)..."
+                                class="flex-1 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                                required
+                                autocomplete="off"
+                            >
+                            <button
+                                type="submit"
+                                class="px-4 sm:px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm transition-all flex items-center gap-1.5 shrink-0"
+                                aria-label="Add item"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                                </svg>
+                                <span class="hidden sm:inline">Add</span>
+                            </button>
+                        </div>
+
+                        <!-- Optional Details Row -->
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <select id="newItemCategory" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                                <option value="Tasks">📝 Tasks</option>
+                                <option value="Food">🍔 Food</option>
+                                <option value="Gear">🎒 Gear</option>
+                                <option value="Bills">💸 Bills</option>
+                                <option value="Other">📌 Other</option>
+                            </select>
+
+                            <input
+                                type="text"
+                                id="newItemAssignee"
+                                list="memberSuggestions"
+                                placeholder="Assign to (optional)"
+                                class="w-36 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                            >
+                            <datalist id="memberSuggestions"></datalist>
+
+                            <input
+                                type="datetime-local"
+                                id="newItemDue"
+                                class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 text-slate-600 dark:text-slate-300"
+                                title="Optional due date & time reminder"
+                            >
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Filters Bar -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-1">
+                    <!-- Status Filters -->
+                    <div class="inline-flex p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80 self-start">
+                        <button type="button" data-status="all" class="status-filter px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-white">All</button>
+                        <button type="button" data-status="active" class="status-filter px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400">Pending</button>
+                        <button type="button" data-status="completed" class="status-filter px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400">Done</button>
+                        <button type="button" data-status="mine" class="status-filter px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400">Mine</button>
+                    </div>
+
+                    <!-- Category Filter Pills -->
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+                        <button type="button" data-cat="All" class="cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white transition-colors">All Tags</button>
+                        <button type="button" data-cat="Food" class="cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50">🍔 Food</button>
+                        <button type="button" data-cat="Gear" class="cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50">🎒 Gear</button>
+                        <button type="button" data-cat="Tasks" class="cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50">📝 Tasks</button>
+                        <button type="button" data-cat="Bills" class="cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50">💸 Bills</button>
+                        <button type="button" data-cat="Other" class="cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50">📌 Other</button>
+                    </div>
+                </div>
+
+                <!-- Checklist Items Container -->
+                <section id="itemsList" class="flex flex-col gap-2.5">
+                    <!-- Items rendered dynamically -->
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Share to Messenger Modal -->
+    <div id="shareModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            <div class="messenger-gradient p-5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.912 1.447 5.512 3.713 7.21V22l3.405-1.869c.909.252 1.871.388 2.882.388 5.523 0 10-4.145 10-9.276C22 6.145 17.523 2 12 2zm1.007 12.463l-2.548-2.717-4.97 2.717 5.467-5.804 2.611 2.717 4.907-2.717-5.467 5.804z"/>
+                    </svg>
+                    <div>
+                        <h3 class="font-bold text-lg leading-tight">Share to Messenger</h3>
+                        <p class="text-xs text-white/85">Invite friends to collaborate live</p>
+                    </div>
+                </div>
+                <button type="button" class="close-modal p-1.5 rounded-full bg-white/15 hover:bg-white/25 transition-colors" aria-label="Close modal">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-5 flex flex-col gap-4 max-h-[80vh] overflow-y-auto">
+                <!-- Preview Host Warning Banner -->
+                <div id="previewHostBanner" class="hidden p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/70 text-amber-800 dark:text-amber-200 text-xs leading-relaxed">
+                    <div class="font-bold flex items-center gap-1.5 mb-0.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                            <line x1="12" y1="9" x2="12" y2="13"></line>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                        Preview Host Detected
+                    </div>
+                    Preview links won't open in Messenger. Copy the <strong>Room Code</strong> or <strong>Checklist Message</strong>, or paste your hosted public URL below.
+                </div>
+
+                <!-- Editable Public App Link -->
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Public App Link (Optional)</label>
+                    <input id="customPublicUrlInput" type="url" placeholder="https://your-site.netlify.app/" class="mt-1.5 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+                </div>
+
+                <!-- Room Code Quick Copy -->
+                <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                    <div>
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">6-Char Room Code</div>
+                        <div id="shareRoomCodeText" class="text-lg font-mono font-extrabold tracking-widest text-indigo-600 dark:text-indigo-400">------</div>
+                    </div>
+                    <button id="shareCopyCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors">
+                        Copy Code
+                    </button>
+                </div>
+
+                <!-- Direct Link -->
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Direct Join Link</label>
+                    <div class="mt-1.5 flex items-center gap-2">
+                        <input id="shareLinkInput" type="text" readonly class="flex-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono truncate">
+                        <button id="copyLinkBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0 transition-colors">
+                            Copy Link
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary Preview for Messenger -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Messenger Checklist</label>
+                        <button id="copySummaryBtn" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                            Copy Checklist
+                        </button>
+                    </div>
+                    <textarea id="shareSummaryPreview" readonly rows="5" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-xs leading-relaxed resize-none focus:outline-none"></textarea>
+                </div>
+
+                <!-- Native Share & Open Messenger Buttons -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                    <button id="nativeShareBtn" type="button" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition-opacity">
+                        Send via Share
+                    </button>
+                    <button id="openMessengerBtn" type="button" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl messenger-gradient text-white text-xs font-bold hover:opacity-95 transition-opacity">
+                        Open Messenger
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Clear Done Modal -->
+    <div id="confirmClearModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-xs border border-slate-200 dark:border-slate-800 shadow-2xl p-6 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                </svg>
+            </div>
+            <h3 class="text-base font-bold">Clear completed items?</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">This removes all checked-off items from this list.</p>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" class="close-modal py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">Cancel</button>
+                <button type="button" id="confirmClearDoneBtn" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Clear Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nickname Modal -->
+    <div id="nicknameModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
+            <div class="text-center mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3 text-xl font-bold">
+                    👋
+                </div>
+                <h3 class="text-lg font-bold">What's your name?</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">So your friends know who added or checked off items.</p>
+            </div>
+            <form id="nicknameForm" class="flex flex-col gap-3">
+                <input id="nicknameInput" type="text" maxlength="20" placeholder="e.g., Alex, Bea, Sam..." required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm text-center font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors">
+                    Save & Continue
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- New List Modal -->
+    <div id="newListModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Create Shared List</h3>
+                <button type="button" class="close-modal p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <form id="newListForm" class="flex flex-col gap-4">
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">List Name</label>
+                    <input id="newListNameInput" type="text" maxlength="40" placeholder="e.g., Beach Trip Packing" required class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5 block">Pick an Icon</label>
+                    <div class="flex flex-wrap gap-2" id="emojiPicker">
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 ring-2 ring-indigo-500 text-xl">🏖️</button>
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl">🎉</button>
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl">🍕</button>
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl">🛒</button>
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl">🏕️</button>
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl">💸</button>
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl">🚗</button>
+                        <button type="button" class="emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl">✅</button>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors">
+                    Create List
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Join List Modal -->
+    <div id="joinListModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-sm border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Join a Friend's List</h3>
+                <button type="button" class="close-modal p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <form id="joinListForm" class="flex flex-col gap-3">
+                <p class="text-xs text-slate-500 dark:text-slate-400">Enter the 6-character room code shared by your friend.</p>
+                <input id="joinCodeInput" type="text" maxlength="8" placeholder="e.g., BCH92K" required class="w-full uppercase text-center font-mono text-lg tracking-widest bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition-colors">
+                    Join Room
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Item Modal -->
+    <div id="editItemModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md border border-slate-200 dark:border-slate-800 shadow-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold">Edit Item</h3>
+                <button type="button" class="close-modal p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Close">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                </button>
+            </div>
+            <form id="editItemForm" class="flex flex-col gap-3">
+                <input type="hidden" id="editItemId">
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Task / Item</label>
+                    <input id="editItemText" type="text" required class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Category</label>
+                        <select id="editItemCategory" class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-medium">
+                            <option value="Tasks">📝 Tasks</option>
+                            <option value="Food">🍔 Food</option>
+                            <option value="Gear">🎒 Gear</option>
+                            <option value="Bills">💸 Bills</option>
+                            <option value="Other">📌 Other</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Assignee</label>
+                        <input id="editItemAssignee" type="text" list="memberSuggestions" placeholder="Optional" class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Due Date & Time</label>
+                    <input id="editItemDue" type="datetime-local" class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" class="close-modal px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl flex items-center gap-2 pointer-events-none max-w-[90vw] truncate">
+        <span id="toastMessage">Copied!</span>
+    </div>
+
+    <!-- ==================== FIREBASE & APP LOGIC ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Environment globals
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'squadlist-app';
+        let firebaseConfig = null;
+        try {
+            firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        } catch (e) {
+            firebaseConfig = null;
+        }
+
+        let app = null;
+        let db = null;
+        let auth = null;
+        let isLiveMode = false;
+        let currentUser = null;
+        let currentUserId = 'local-' + Math.random().toString(36).slice(2, 10);
+
+        // App State
+        let nickname = '';
+        let customPublicUrl = '';
+        let savedListIds = [];
+        let allLists = {};
+        let allItems = [];
+        let roomMembers = [];
+        let roomActivities = [];
+        let activeListId = null;
+        let statusFilter = 'all';
+        let categoryFilter = 'All';
+        let selectedEmoji = '🏖️';
+        let notificationsEnabled = false;
+        let notifiedItemIds = new Set();
+        let initialActivitiesLoaded = false;
+        let seenActivityIds = new Set();
+        let heartbeatTimer = null;
+
+        // Helpers
+        const AVATAR_COLORS = ['bg-indigo-500', 'bg-rose-500', 'bg-emerald-500', 'bg-amber-500', 'bg-cyan-500', 'bg-purple-500', 'bg-pink-500'];
+        function getAvatarColor(name) {
+            let hash = 0;
+            const s = name || 'Squad';
+            for (let i = 0; i < s.length; i++) hash = s.charCodeAt(i) + ((hash << 5) - hash);
+            return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+        }
+        function getInitials(name) {
+            if (!name) return '?';
+            const parts = name.trim().split(/\s+/);
+            return parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
+        }
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+            return code;
+        }
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        // Toast Helper
+        let toastTimer;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('toast-enter');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('toast-enter');
+            }, 2600);
+        }
+
+        // Clipboard Copy Helper
+        function copyToClipboard(text, successMsg = 'Copied to clipboard!') {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Could not copy text');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // Modal Helpers
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+        function closeAllModals() {
+            document.querySelectorAll('[id$="Modal"]').forEach(m => {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            });
+        }
+        document.querySelectorAll('.close-modal').forEach(btn => btn.addEventListener('click', closeAllModals));
+
+        // Category Metadata
+        const CAT_META = {
+            Food: { emoji: '🍔', cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300 border-amber-200/70 dark:border-amber-800/60' },
+            Gear: { emoji: '🎒', cls: 'bg-cyan-50 text-cyan-700 dark:bg-cyan-950/50 dark:text-cyan-300 border-cyan-200/70 dark:border-cyan-800/60' },
+            Tasks: { emoji: '📝', cls: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-800/60' },
+            Bills: { emoji: '💸', cls: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border-emerald-200/70 dark:border-emerald-800/60' },
+            Other: { emoji: '📌', cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' },
+        };
+
+        // Due Date Formatter
+        function formatDueBadge(dueAt, completed) {
+            if (!dueAt) return null;
+            const due = new Date(dueAt);
+            if (isNaN(due.getTime())) return null;
+            const now = new Date();
+            const diffMs = due - now;
+            const timeStr = due.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            const isToday = due.toDateString() === now.toDateString();
+            const tomorrow = new Date(now);
+            tomorrow.setDate(now.getDate() + 1);
+            const isTomorrow = due.toDateString() === tomorrow.toDateString();
+
+            if (!completed && diffMs < 0) {
+                return { label: `Overdue (${isToday ? timeStr : due.toLocaleDateString([], { month: 'short', day: 'numeric' })})`, cls: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200 dark:border-rose-900' };
+            }
+            if (isToday) {
+                return { label: `Today at ${timeStr}`, cls: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-900' };
+            }
+            if (isTomorrow) {
+                return { label: `Tomorrow at ${timeStr}`, cls: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border-blue-200 dark:border-blue-900' };
+            }
+            return { label: `${due.toLocaleDateString([], { month: 'short', day: 'numeric' })} • ${timeStr}`, cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' };
+        }
+
+        // Seed immediate local starter list so UI NEVER hangs
+        function seedLocalStarterList() {
+            const localId = 'starter-beach-trip';
+            if (allLists[localId]) return localId;
+            allLists[localId] = {
+                id: localId,
+                name: 'Beach Trip Packing',
+                emoji: '🏖️',
+                code: 'BCH92K',
+                createdBy: currentUserId,
+                createdByName: nickname || 'Squad',
+                createdAt: Date.now()
+            };
+            allItems = [
+                { id: 'loc-1', listId: localId, text: 'Sunscreen SPF 50+', category: 'Gear', assignee: 'Bea', dueAt: new Date(Date.now() + 86400000).toISOString().slice(0, 16), completed: false, createdBy: currentUserId, createdByName: 'Bea', createdAt: Date.now() - 3000 },
+                { id: 'loc-2', listId: localId, text: 'Cooler & bags of ice', category: 'Food', assignee: 'Sam', dueAt: null, completed: false, createdBy: currentUserId, createdByName: 'Sam', createdAt: Date.now() - 2000 },
+                { id: 'loc-3', listId: localId, text: 'Confirm beach resort booking', category: 'Tasks', assignee: '', dueAt: null, completed: true, createdBy: currentUserId, createdByName: 'Alex', completedByName: 'Alex', createdAt: Date.now() - 1000 },
+                { id: 'loc-4', listId: localId, text: 'Split gas & toll fee', category: 'Bills', assignee: '', dueAt: null, completed: false, createdBy: currentUserId, createdByName: 'Alex', createdAt: Date.now() }
+            ];
+            if (!savedListIds.includes(localId)) savedListIds.unshift(localId);
+            activeListId = localId;
+            roomMembers = [{ id: currentUserId, listId: localId, userId: currentUserId, name: nickname || 'You', lastSeen: Date.now() }];
+            roomActivities = [{ id: 'act-1', listId: localId, userName: 'Squad', action: 'created Beach Trip Packing', createdAt: Date.now() - 5000 }];
+            return localId;
+        }
+
+        // Update Connection Badge
+        function setConnectionBadge(mode, text) {
+            const el = document.getElementById('connectionStatus');
+            if (mode === 'live') {
+                el.className = 'text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1 leading-none';
+                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ${text}`;
+            } else if (mode === 'offline') {
+                el.className = 'text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1 leading-none';
+                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> ${text}`;
+            } else {
+                el.className = 'text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center gap-1 leading-none';
+                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> ${text}`;
+            }
+        }
+
+        // Update User Profile UI
+        function updateProfileUI() {
+            const label = nickname || 'Set Name';
+            const initials = getInitials(nickname);
+            const color = getAvatarColor(nickname);
+            ['myAvatar', 'mobileMyAvatar'].forEach(id => {
+                const el = document.getElementById(id);
+                el.textContent = initials;
+                el.className = el.className.replace(/bg-\w+-\d+/g, '').trim() + ' ' + color;
+            });
+            document.getElementById('myNicknameLabel').textContent = label;
+            document.getElementById('mobileMyNicknameLabel').textContent = nickname || 'Set your nickname';
+        }
+
+        // Render Live Presence Avatars
+        function renderPresence() {
+            const now = Date.now();
+            const activeThreshold = 90 * 1000;
+            const roomActiveMembers = roomMembers.filter(m => m.listId === activeListId);
+            const onlineMembers = roomActiveMembers.filter(m => (now - (m.lastSeen || 0)) < activeThreshold);
+            const onlineCount = Math.max(1, onlineMembers.length);
+
+            if (isLiveMode) {
+                setConnectionBadge('live', `Live • ${onlineCount} online`);
+                document.getElementById('activeListMeta').textContent = `Real-time synced`;
+            } else {
+                setConnectionBadge('offline', 'Offline/Local');
+                document.getElementById('activeListMeta').textContent = `Local mode`;
+            }
+
+            const avatarsContainer = document.getElementById('roomMembersAvatars');
+            if (avatarsContainer) {
+                const displayMembers = roomActiveMembers.length > 0
+                    ? roomActiveMembers
+                    : [{ name: nickname || 'You', lastSeen: now }];
+                avatarsContainer.innerHTML = displayMembers.slice(0, 5).map(m => {
+                    const isOnline = (now - (m.lastSeen || 0)) < activeThreshold;
+                    const color = getAvatarColor(m.name);
+                    const init = getInitials(m.name);
+                    return `
+                        <div class="relative inline-flex items-center justify-center w-7 h-7 rounded-full ${color} text-white text-[10px] font-bold ring-2 ring-white dark:ring-slate-900" title="${escapeHtml(m.name)} (${isOnline ? 'Online' : 'Away'})">
+                            ${init}
+                            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${isOnline ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                        </div>
+                    `;
+                }).join('') + (displayMembers.length > 5 ? `<div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-200 ring-2 ring-white dark:ring-slate-900">+${displayMembers.length - 5}</div>` : '');
+            }
+
+            const datalist = document.getElementById('memberSuggestions');
+            if (datalist) {
+                const names = [...new Set(roomActiveMembers.map(m => m.name).filter(Boolean))];
+                datalist.innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+            }
+        }
+
+        // Render Activity Feed
+        function renderActivityFeed() {
+            const container = document.getElementById('activityFeedContainer');
+            if (!container) return;
+            const listActs = roomActivities
+                .filter(a => a.listId === activeListId)
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+                .slice(0, 20);
+            if (listActs.length === 0) {
+                container.innerHTML = `<div class="text-[11px] text-slate-400 italic py-1">No recent activity yet.</div>`;
+                return;
+            }
+            container.innerHTML = listActs.map(a => {
+                const time = a.createdAt ? new Date(a.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+                return `
+                    <div class="flex items-center justify-between gap-2 text-[11px] py-1 px-2 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                        <span class="text-slate-600 dark:text-slate-300 truncate"><strong class="font-semibold text-slate-800 dark:text-slate-100">${escapeHtml(a.userName || 'Friend')}</strong> ${escapeHtml(a.action || '')}</span>
+                        <span class="text-slate-400 shrink-0 font-mono text-[10px]">${time}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Sidebar
+        function renderSidebar() {
+            const container = document.getElementById('savedListsContainer');
+            const listIds = Object.keys(allLists).filter(id => savedListIds.includes(id) || id === activeListId);
+            if (listIds.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 px-2 py-3">No checklists yet.</div>`;
+                return;
+            }
+            container.innerHTML = listIds.map(id => {
+                const list = allLists[id];
+                const isActive = id === activeListId;
+                const count = allItems.filter(i => i.listId === id && !i.completed).length;
+                return `
+                    <button type="button" data-list-id="${id}" class="select-list-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-left transition-all ${isActive ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold ring-1 ring-indigo-200/70 dark:ring-indigo-800/60' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'}">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-lg leading-none">${list.emoji || '📋'}</span>
+                            <span class="text-sm truncate">${escapeHtml(list.name)}</span>
+                        </div>
+                        ${count > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${count}</span>` : ''}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.select-list-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    switchActiveList(btn.dataset.listId);
+                    closeSidebar();
+                });
+            });
+        }
+
+        // Render Active List Header & Items
+        function renderActiveList() {
+            const list = allLists[activeListId];
+            if (!list) return;
+
+            document.getElementById('activeListTitle').textContent = list.name;
+            document.getElementById('activeListEmoji').textContent = list.emoji || '📋';
+            document.getElementById('activeListCode').textContent = list.code || '------';
+
+            const listItems = allItems
+                .filter(item => item.listId === activeListId)
+                .sort((a, b) => {
+                    if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                    return (b.createdAt || 0) - (a.createdAt || 0);
+                });
+
+            const total = listItems.length;
+            const done = listItems.filter(i => i.completed).length;
+            const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+            document.getElementById('progressText').textContent = `${done} of ${total} completed`;
+            document.getElementById('progressPercent').textContent = `${pct}%`;
+            document.getElementById('progressBar').style.width = `${pct}%`;
+            document.getElementById('clearCompletedBtn').classList.toggle('hidden', done === 0);
+
+            const filtered = listItems.filter(item => {
+                if (statusFilter === 'active' && item.completed) return false;
+                if (statusFilter === 'completed' && !item.completed) return false;
+                if (statusFilter === 'mine') {
+                    const myName = (nickname || '').trim().toLowerCase();
+                    const itemAssignee = (item.assignee || '').trim().toLowerCase();
+                    const isMine = item.createdBy === currentUserId || (myName && itemAssignee === myName);
+                    if (!isMine) return false;
+                }
+                if (categoryFilter !== 'All' && item.category !== categoryFilter) return false;
+                return true;
+            });
+
+            const container = document.getElementById('itemsList');
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-dashed border-slate-200 dark:border-slate-800">
+                        <div class="text-4xl mb-2">${total === 0 ? '✨' : '🔍'}</div>
+                        <h3 class="font-bold text-sm text-slate-700 dark:text-slate-200">${total === 0 ? 'Your checklist is empty' : 'No matching items'}</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${total === 0 ? 'Add your first item above and share this list with friends!' : 'Try changing your status or tag filter.'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => {
+                const cat = CAT_META[item.category] || CAT_META.Other;
+                const due = formatDueBadge(item.dueAt, item.completed);
+                const creatorColor = getAvatarColor(item.createdByName);
+                const creatorInit = getInitials(item.createdByName);
+
+                return `
+                    <div class="item-enter group bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-900/60 shadow-xs transition-all flex items-start gap-3 ${item.completed ? 'opacity-70' : ''}">
+                        <!-- Check Button -->
+                        <button type="button" data-toggle-id="${item.id}" class="toggle-item-btn mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 check-anim ${item.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500'}" aria-label="Toggle item">
+                            ${item.completed ? `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>` : ''}
+                        </button>
+
+                        <!-- Content -->
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm sm:text-[15px] font-medium break-words ${item.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(item.text)}</p>
+
+                            <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${cat.cls}">
+                                    ${cat.emoji} ${escapeHtml(item.category || 'Tasks')}
+                                </span>
+
+                                ${item.assignee ? `
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/60">
+                                        @${escapeHtml(item.assignee)}
+                                    </span>
+                                ` : ''}
+
+                                ${due ? `
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${due.cls}">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                        ${escapeHtml(due.label)}
+                                    </span>
+                                ` : ''}
+
+                                <span class="inline-flex items-center gap-1 text-[11px] text-slate-400 ml-auto">
+                                    <span class="w-4 h-4 rounded-full ${creatorColor} text-white flex items-center justify-center text-[8px] font-bold" title="Added by ${escapeHtml(item.createdByName || 'Friend')}">${creatorInit}</span>
+                                    <span class="hidden sm:inline">${item.completed && item.completedByName ? `Done by ${escapeHtml(item.completedByName)}` : escapeHtml(item.createdByName || 'Friend')}</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex items-center gap-1 shrink-0 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                            <button type="button" data-edit-id="${item.id}" class="edit-item-btn p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors" title="Edit" aria-label="Edit item">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                </svg>
+                            </button>
+                            <button type="button" data-del-id="${item.id}" class="del-item-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors" title="Delete" aria-label="Delete item">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.toggle-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => toggleItem(btn.dataset.toggleId));
+            });
+            container.querySelectorAll('.del-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => deleteItem(btn.dataset.delId));
+            });
+            container.querySelectorAll('.edit-item-btn').forEach(btn => {
+                btn.addEventListener('click', () => openEditModal(btn.dataset.editId));
+            });
+        }
+
+        // Switch Active List
+        function switchActiveList(listId) {
+            if (!listId || !allLists[listId]) return;
+            activeListId = listId;
+            try {
+                const url = new URL(window.location.href);
+                url.searchParams.set('list', listId);
+                window.history.replaceState({}, '', url.toString());
+            } catch (e) {}
+            sendHeartbeat();
+            renderSidebar();
+            renderActiveList();
+            renderPresence();
+            renderActivityFeed();
+        }
+
+        // Activity & Presence
+        async function logActivity(actionText) {
+            const act = {
+                id: 'act-' + Date.now() + Math.random().toString(36).slice(2, 5),
+                listId: activeListId,
+                userId: currentUserId,
+                userName: nickname || 'Friend',
+                action: actionText,
+                createdAt: Date.now()
+            };
+            if (!isLiveMode || !currentUser || !db) {
+                roomActivities.unshift(act);
+                renderActivityFeed();
+                return;
+            }
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'activities'), {
+                    listId: activeListId,
+                    userId: currentUserId,
+                    userName: nickname || 'Friend',
+                    action: actionText,
+                    createdAt: Date.now()
+                });
+            } catch (e) {}
+        }
+
+        async function sendHeartbeat() {
+            if (!activeListId) return;
+            if (!isLiveMode || !currentUser || !db) {
+                const idx = roomMembers.findIndex(m => m.userId === currentUserId && m.listId === activeListId);
+                const rec = { id: currentUserId, listId: activeListId, userId: currentUserId, name: nickname || 'You', lastSeen: Date.now() };
+                if (idx >= 0) roomMembers[idx] = rec; else roomMembers.push(rec);
+                renderPresence();
+                return;
+            }
+            try {
+                const memberDocId = `${activeListId}_${currentUserId}`;
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'presence', memberDocId), {
+                    listId: activeListId,
+                    userId: currentUserId,
+                    name: nickname || 'Friend',
+                    lastSeen: Date.now()
+                }, { merge: true });
+            } catch (e) {}
+        }
+
+        async function saveUserProfile() {
+            if (!isLiveMode || !currentUser || !db) return;
+            try {
+                await setDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'profile', 'settings'), {
+                    nickname,
+                    savedListIds
+                }, { merge: true });
+            } catch (e) {}
+        }
+
+        async function createStarterListInCloud() {
+            const code = generateRoomCode();
+            const listRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'lists'));
+            await setDoc(listRef, {
+                name: 'Beach Trip Packing',
+                emoji: '🏖️',
+                code,
+                createdBy: currentUserId,
+                createdByName: nickname || 'Squad',
+                createdAt: Date.now()
+            });
+            const sampleItems = [
+                { text: 'Sunscreen SPF 50+', category: 'Gear', assignee: 'Bea', completed: false, dueAt: new Date(Date.now() + 86400000).toISOString().slice(0, 16) },
+                { text: 'Cooler & bags of ice', category: 'Food', assignee: 'Sam', completed: false, dueAt: null },
+                { text: 'Confirm beach resort booking', category: 'Tasks', assignee: '', completed: true, dueAt: null },
+                { text: 'Split gas & toll fee', category: 'Bills', assignee: '', completed: false, dueAt: null },
+            ];
+            for (const s of sampleItems) {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'items'), {
+                    listId: listRef.id,
+                    text: s.text,
+                    category: s.category,
+                    assignee: s.assignee,
+                    dueAt: s.dueAt,
+                    completed: s.completed,
+                    createdBy: currentUserId,
+                    createdByName: nickname || 'Squad',
+                    createdAt: Date.now()
+                });
+            }
+            if (!savedListIds.includes(listRef.id)) {
+                savedListIds.unshift(listRef.id);
+                await saveUserProfile();
+            }
+            return listRef.id;
+        }
+
+        // CRUD
+        async function toggleItem(itemId) {
+            const item = allItems.find(i => i.id === itemId);
+            if (!item) return;
+            const nextState = !item.completed;
+            if (!isLiveMode || !currentUser || !db) {
+                item.completed = nextState;
+                item.completedByName = nextState ? (nickname || 'You') : null;
+                logActivity(`${nextState ? 'checked off' : 'unchecked'} "${item.text}"`);
+                renderSidebar();
+                renderActiveList();
+                return;
+            }
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'items', itemId), {
+                    completed: nextState,
+                    completedBy: nextState ? currentUserId : null,
+                    completedByName: nextState ? (nickname || 'Friend') : null
+                });
+                logActivity(`${nextState ? 'checked off' : 'unchecked'} "${item.text}"`);
+            } catch (err) {
+                showToast('Could not update item');
+            }
+        }
+
+        async function deleteItem(itemId) {
+            const item = allItems.find(i => i.id === itemId);
+            if (!isLiveMode || !currentUser || !db) {
+                allItems = allItems.filter(i => i.id !== itemId);
+                if (item) logActivity(`deleted "${item.text}"`);
+                renderSidebar();
+                renderActiveList();
+                showToast('Item removed');
+                return;
+            }
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'items', itemId));
+                if (item) logActivity(`deleted "${item.text}"`);
+                showToast('Item removed');
+            } catch (err) {
+                showToast('Could not delete item');
+            }
+        }
+
+        function openEditModal(itemId) {
+            const item = allItems.find(i => i.id === itemId);
+            if (!item) return;
+            document.getElementById('editItemId').value = item.id;
+            document.getElementById('editItemText').value = item.text || '';
+            document.getElementById('editItemCategory').value = item.category || 'Tasks';
+            document.getElementById('editItemAssignee').value = item.assignee || '';
+            document.getElementById('editItemDue').value = item.dueAt || '';
+            openModal('editItemModal');
+        }
+
+        // Messenger Share Helpers
+        function isPreviewHost() {
+            const host = window.location.hostname || '';
+            const href = window.location.href || '';
+            return host.includes('usercontent.goog') || href.startsWith('about:') || href.startsWith('file:');
+        }
+        function getShareUrl() {
+            if (customPublicUrl && customPublicUrl.trim()) {
+                try {
+                    const u = new URL(customPublicUrl.trim());
+                    if (activeListId) u.searchParams.set('list', activeListId);
+                    return u.toString();
+                } catch (e) {}
+            }
+            try {
+                const url = new URL(window.location.href);
+                if (activeListId) url.searchParams.set('list', activeListId);
+                return url.toString();
+            } catch (e) {
+                return window.location.href;
+            }
+        }
+        function buildMessengerSummary() {
+            const list = allLists[activeListId];
+            if (!list) return '';
+            const items = allItems.filter(i => i.listId === activeListId);
+            const doneCount = items.filter(i => i.completed).length;
+
+            let text = `${list.emoji || '📋'} *${list.name}* (${doneCount}/${items.length} done)\n`;
+            text += `Room Code: ${list.code}\n\n`;
+            if (items.length === 0) {
+                text += `(No items yet — tap the link to add some!)\n`;
+            } else {
+                items.forEach(item => {
+                    const box = item.completed ? '✅' : '⬜';
+                    const who = item.assignee ? ` (@${item.assignee})` : '';
+                    text += `${box} ${item.text}${who}\n`;
+                });
+            }
+            text += `\n🔗 Join & edit live:\n${getShareUrl()}`;
+            return text;
+        }
+
+        // Reminder Checker
+        function checkDueReminders() {
+            if (!notificationsEnabled || !('Notification' in window) || Notification.permission !== 'granted') return;
+            const now = Date.now();
+            allItems.forEach(item => {
+                if (item.completed || !item.dueAt || notifiedItemIds.has(item.id)) return;
+                const dueMs = new Date(item.dueAt).getTime();
+                if (dueMs <= now && dueMs > now - 60000 * 15) {
+                    notifiedItemIds.add(item.id);
+                    new Notification('SquadList Reminder ⏰', {
+                        body: `${item.text} is due now!`
+                    });
+                }
+            });
+        }
+        setInterval(checkDueReminders, 30000);
+
+        // Initialize App (Immediate local render + Firebase live upgrade with timeout)
+        async function init() {
+            try {
+                nickname = localStorage.getItem('squadlist_nickname') || '';
+                customPublicUrl = localStorage.getItem('squadlist_public_url') || '';
+            } catch (e) {}
+
+            // Immediately render starter list so mobile NEVER hangs on "Loading list..."
+            seedLocalStarterList();
+            updateProfileUI();
+            renderSidebar();
+            renderActiveList();
+            renderPresence();
+            renderActivityFeed();
+
+            if (!firebaseConfig) {
+                setConnectionBadge('offline', 'Offline/Local');
+                return;
+            }
+
+            // Connect to Firebase with a 6s safety timeout
+            const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 6000));
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                const authPromise = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
+                    ? signInWithCustomToken(auth, __initial_auth_token)
+                    : signInAnonymously(auth);
+
+                const cred = await Promise.race([authPromise, timeoutPromise]);
+                currentUser = cred.user;
+                currentUserId = currentUser.uid;
+                isLiveMode = true;
+                setConnectionBadge('live', 'Live • 1 online');
+            } catch (err) {
+                console.warn('Running in local fallback mode:', err);
+                isLiveMode = false;
+                setConnectionBadge('offline', 'Offline/Local');
+                return;
+            }
+
+            // Load cloud user profile
+            try {
+                const profileSnap = await getDoc(doc(db, 'artifacts', appId, 'users', currentUserId, 'profile', 'settings'));
+                if (profileSnap.exists()) {
+                    const data = profileSnap.data();
+                    if (data.nickname) nickname = data.nickname;
+                    savedListIds = Array.isArray(data.savedListIds) ? data.savedListIds : [];
+                }
+            } catch (e) {}
+            updateProfileUI();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const urlListId = urlParams.get('list');
+
+            // Subscribe to lists
+            let firstListsLoad = true;
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'lists'), async (snap) => {
+                const cloudLists = {};
+                snap.forEach(d => cloudLists[d.id] = { id: d.id, ...d.data() });
+                allLists = cloudLists;
+
+                if (firstListsLoad) {
+                    firstListsLoad = false;
+                    if (urlListId && allLists[urlListId]) {
+                        if (!savedListIds.includes(urlListId)) {
+                            savedListIds.unshift(urlListId);
+                            await saveUserProfile();
+                        }
+                        activeListId = urlListId;
+                    } else if (savedListIds.length > 0 && savedListIds.some(id => allLists[id])) {
+                        activeListId = savedListIds.find(id => allLists[id]);
+                    } else {
+                        activeListId = await createStarterListInCloud();
+                    }
+                }
+                renderSidebar();
+                renderActiveList();
+                renderPresence();
+                renderActivityFeed();
+            }, () => {
+                isLiveMode = false;
+                setConnectionBadge('offline', 'Offline/Local');
+            });
+
+            // Subscribe to items
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'items'), (snap) => {
+                allItems = [];
+                snap.forEach(d => allItems.push({ id: d.id, ...d.data() }));
+                renderSidebar();
+                renderActiveList();
+                checkDueReminders();
+            }, () => {});
+
+            // Subscribe to presence
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'presence'), (snap) => {
+                roomMembers = [];
+                snap.forEach(d => roomMembers.push({ id: d.id, ...d.data() }));
+                renderPresence();
+            }, () => {});
+
+            // Subscribe to activities
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'activities'), (snap) => {
+                roomActivities = [];
+                snap.forEach(d => {
+                    const data = { id: d.id, ...d.data() };
+                    roomActivities.push(data);
+                    if (initialActivitiesLoaded && !seenActivityIds.has(d.id)) {
+                        seenActivityIds.add(d.id);
+                        if (data.listId === activeListId && data.userId !== currentUserId) {
+                            showToast(`${data.userName || 'Friend'} ${data.action || ''}`);
+                        }
+                    } else if (!initialActivitiesLoaded) {
+                        seenActivityIds.add(d.id);
+                    }
+                });
+                initialActivitiesLoaded = true;
+                renderActivityFeed();
+            }, () => {});
+
+            // Heartbeat
+            sendHeartbeat();
+            if (heartbeatTimer) clearInterval(heartbeatTimer);
+            heartbeatTimer = setInterval(() => {
+                sendHeartbeat();
+                renderPresence();
+            }, 25000);
+        }
+
+        // ==================== UI EVENT LISTENERS ====================
+        const sidebar = document.getElementById('sidebar');
+        const backdrop = document.getElementById('sidebarBackdrop');
+        function openSidebar() {
+            sidebar.classList.remove('-translate-x-full');
+            backdrop.classList.remove('hidden');
+        }
+        function closeSidebar() {
+            sidebar.classList.add('-translate-x-full');
+            backdrop.classList.add('hidden');
+        }
+        document.getElementById('openSidebarBtn').addEventListener('click', openSidebar);
+        document.getElementById('closeSidebarBtn').addEventListener('click', closeSidebar);
+        backdrop.addEventListener('click', closeSidebar);
+
+        // Theme Toggle
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+        });
+
+        // Notifications Toggle
+        document.getElementById('notifToggleBtn').addEventListener('click', async () => {
+            if (!('Notification' in window)) {
+                showToast('Browser notifications not supported');
+                return;
+            }
+            if (!notificationsEnabled) {
+                const perm = await Notification.requestPermission();
+                if (perm === 'granted') {
+                    notificationsEnabled = true;
+                    document.getElementById('notifIconOff').classList.add('hidden');
+                    document.getElementById('notifIconOn').classList.remove('hidden');
+                    showToast('Reminders enabled!');
+                } else {
+                    showToast('Notification permission denied');
+                }
+            } else {
+                notificationsEnabled = false;
+                document.getElementById('notifIconOff').classList.remove('hidden');
+                document.getElementById('notifIconOn').classList.add('hidden');
+                showToast('Reminders muted');
+            }
+        });
+
+        // Nickname Modals
+        ['nicknameBtn', 'mobileNicknameBtn'].forEach(id => {
+            document.getElementById(id).addEventListener('click', () => {
+                document.getElementById('nicknameInput').value = nickname;
+                openModal('nicknameModal');
+            });
+        });
+        document.getElementById('nicknameForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            nickname = document.getElementById('nicknameInput').value.trim();
+            try { localStorage.setItem('squadlist_nickname', nickname); } catch (err) {}
+            updateProfileUI();
+            await saveUserProfile();
+            sendHeartbeat();
+            closeAllModals();
+            showToast(`Hi, ${nickname}! 👋`);
+        });
+
+        // Copy Room Code
+        document.getElementById('copyRoomCodeBtn').addEventListener('click', () => {
+            const list = allLists[activeListId];
+            if (list?.code) copyToClipboard(list.code, `Room code ${list.code} copied!`);
+        });
+
+        // Add Item Form
+        document.getElementById('addItemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('newItemInput');
+            const text = input.value.trim();
+            if (!text || !activeListId) return;
+
+            const category = document.getElementById('newItemCategory').value;
+            const assignee = document.getElementById('newItemAssignee').value.trim();
+            const dueAt = document.getElementById('newItemDue').value || null;
+
+            input.value = '';
+            document.getElementById('newItemAssignee').value = '';
+            document.getElementById('newItemDue').value = '';
+
+            if (!isLiveMode || !currentUser || !db) {
+                allItems.unshift({
+                    id: 'loc-' + Date.now(),
+                    listId: activeListId,
+                    text,
+                    category,
+                    assignee,
+                    dueAt,
+                    completed: false,
+                    createdBy: currentUserId,
+                    createdByName: nickname || 'You',
+                    createdAt: Date.now()
+                });
+                logActivity(`added "${text}"`);
+                renderSidebar();
+                renderActiveList();
+                return;
+            }
+            try {
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'items'), {
+                    listId: activeListId,
+                    text,
+                    category,
+                    assignee,
+                    dueAt,
+                    completed: false,
+                    createdBy: currentUserId,
+                    createdByName: nickname || 'Friend',
+                    createdAt: Date.now()
+                });
+                logActivity(`added "${text}"`);
+            } catch (err) {
+                showToast('Error adding item');
+            }
+        });
+
+        // Edit Item Submit
+        document.getElementById('editItemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editItemId').value;
+            const text = document.getElementById('editItemText').value.trim();
+            const category = document.getElementById('editItemCategory').value;
+            const assignee = document.getElementById('editItemAssignee').value.trim();
+            const dueAt = document.getElementById('editItemDue').value || null;
+            if (!id || !text) return;
+
+            if (!isLiveMode || !currentUser || !db) {
+                const item = allItems.find(i => i.id === id);
+                if (item) {
+                    item.text = text;
+                    item.category = category;
+                    item.assignee = assignee;
+                    item.dueAt = dueAt;
+                }
+                closeAllModals();
+                renderActiveList();
+                showToast('Item updated');
+                return;
+            }
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'items', id), {
+                    text, category, assignee, dueAt
+                });
+                closeAllModals();
+                showToast('Item updated');
+            } catch (err) {
+                showToast('Could not save changes');
+            }
+        });
+
+        // Clear Completed Modal
+        document.getElementById('clearCompletedBtn').addEventListener('click', () => openModal('confirmClearModal'));
+        document.getElementById('confirmClearDoneBtn').addEventListener('click', async () => {
+            closeAllModals();
+            const doneItems = allItems.filter(i => i.listId === activeListId && i.completed);
+            if (!isLiveMode || !currentUser || !db) {
+                allItems = allItems.filter(i => !(i.listId === activeListId && i.completed));
+                if (doneItems.length > 0) logActivity(`cleared ${doneItems.length} completed item(s)`);
+                renderSidebar();
+                renderActiveList();
+                showToast(`Cleared ${doneItems.length} completed item(s)`);
+                return;
+            }
+            for (const item of doneItems) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'items', item.id));
+                } catch (e) {}
+            }
+            if (doneItems.length > 0) logActivity(`cleared ${doneItems.length} completed item(s)`);
+            showToast(`Cleared ${doneItems.length} completed item(s)`);
+        });
+
+        // Toggle Activity Feed
+        document.getElementById('toggleActivityBtn').addEventListener('click', () => {
+            const feed = document.getElementById('activityFeedContainer');
+            const chevron = document.getElementById('activityChevron');
+            const isHidden = feed.classList.toggle('hidden');
+            chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+        });
+
+        // Status Filters
+        document.querySelectorAll('.status-filter').forEach(btn => {
+            btn.addEventListener('click', () => {
+                statusFilter = btn.dataset.status;
+                document.querySelectorAll('.status-filter').forEach(b => {
+                    b.className = 'status-filter px-3 py-1.5 rounded-xl text-xs font-semibold transition-all text-slate-600 dark:text-slate-400';
+                });
+                btn.className = 'status-filter px-3 py-1.5 rounded-xl text-xs font-semibold transition-all bg-white dark:bg-slate-900 shadow-xs text-slate-900 dark:text-white';
+                renderActiveList();
+            });
+        });
+
+        // Category Filters
+        document.querySelectorAll('.cat-filter').forEach(btn => {
+            btn.addEventListener('click', () => {
+                categoryFilter = btn.dataset.cat;
+                document.querySelectorAll('.cat-filter').forEach(b => {
+                    b.className = 'cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50';
+                });
+                btn.className = 'cat-filter shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-600 text-white transition-colors';
+                renderActiveList();
+            });
+        });
+
+        // New List Modal & Emoji Picker
+        document.getElementById('newListBtn').addEventListener('click', () => openModal('newListModal'));
+        document.querySelectorAll('.emoji-opt').forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedEmoji = btn.textContent;
+                document.querySelectorAll('.emoji-opt').forEach(b => {
+                    b.className = 'emoji-opt w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-xl';
+                });
+                btn.className = 'emoji-opt w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 ring-2 ring-indigo-500 text-xl';
+            });
+        });
+        document.getElementById('newListForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('newListNameInput').value.trim();
+            if (!name) return;
+            const code = generateRoomCode();
+            if (!isLiveMode || !currentUser || !db) {
+                const id = 'loc-list-' + Date.now();
+                allLists[id] = { id, name, emoji: selectedEmoji, code, createdBy: currentUserId, createdByName: nickname || 'You', createdAt: Date.now() };
+                savedListIds.unshift(id);
+                document.getElementById('newListNameInput').value = '';
+                closeAllModals();
+                closeSidebar();
+                switchActiveList(id);
+                showToast(`Created "${name}"!`);
+                return;
+            }
+            const listRef = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'lists'), {
+                name, emoji: selectedEmoji, code, createdBy: currentUserId, createdByName: nickname || 'Friend', createdAt: Date.now()
+            });
+            savedListIds.unshift(listRef.id);
+            await saveUserProfile();
+            document.getElementById('newListNameInput').value = '';
+            closeAllModals();
+            closeSidebar();
+            switchActiveList(listRef.id);
+            showToast(`Created "${name}"!`);
+        });
+
+        // Join List by Code
+        document.getElementById('joinListBtn').addEventListener('click', () => openModal('joinListModal'));
+        document.getElementById('joinListForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+            const found = Object.values(allLists).find(l => (l.code || '').toUpperCase() === code);
+            if (!found) {
+                showToast('No list found with that code');
+                return;
+            }
+            if (!savedListIds.includes(found.id)) {
+                savedListIds.unshift(found.id);
+                await saveUserProfile();
+            }
+            document.getElementById('joinCodeInput').value = '';
+            closeAllModals();
+            closeSidebar();
+            switchActiveList(found.id);
+            logActivity('joined the room');
+            showToast(`Joined "${found.name}"!`);
+        });
+
+        // Share to Messenger Modal
+        document.getElementById('shareMessengerBtn').addEventListener('click', () => {
+            const list = allLists[activeListId];
+            document.getElementById('previewHostBanner').classList.toggle('hidden', !isPreviewHost());
+            document.getElementById('customPublicUrlInput').value = customPublicUrl;
+            document.getElementById('shareRoomCodeText').textContent = list?.code || '------';
+            document.getElementById('shareLinkInput').value = getShareUrl();
+            document.getElementById('shareSummaryPreview').value = buildMessengerSummary();
+            openModal('shareModal');
+        });
+        document.getElementById('customPublicUrlInput').addEventListener('input', (e) => {
+            customPublicUrl = e.target.value;
+            try { localStorage.setItem('squadlist_public_url', customPublicUrl); } catch (err) {}
+            document.getElementById('shareLinkInput').value = getShareUrl();
+            document.getElementById('shareSummaryPreview').value = buildMessengerSummary();
+        });
+        document.getElementById('shareCopyCodeBtn').addEventListener('click', () => {
+            const list = allLists[activeListId];
+            if (list?.code) copyToClipboard(list.code, `Room code ${list.code} copied!`);
+        });
+        document.getElementById('copyLinkBtn').addEventListener('click', () => {
+            copyToClipboard(getShareUrl(), 'Share link copied!');
+        });
+        document.getElementById('copySummaryBtn').addEventListener('click', () => {
+            copyToClipboard(buildMessengerSummary(), 'Summary copied for Messenger!');
+        });
+        document.getElementById('nativeShareBtn').addEventListener('click', async () => {
+            const text = buildMessengerSummary();
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: allLists[activeListId]?.name || 'SquadList', text, url: getShareUrl() });
+                } catch (e) {}
+            } else {
+                copyToClipboard(text, 'Summary copied! Paste it in Messenger.');
+            }
+        });
+        document.getElementById('openMessengerBtn').addEventListener('click', () => {
+            copyToClipboard(buildMessengerSummary(), 'Summary copied! Opening Messenger...');
+            setTimeout(() => {
+                window.open('https://www.messenger.com/', '_blank', 'noopener,noreferrer');
+            }, 350);
+        });
+
+        init();
+    </script>
+</body>
+</html>
