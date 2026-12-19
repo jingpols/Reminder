@@ -584,12 +584,16 @@
 
         // Environment globals
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'squadlist-app';
-        let firebaseConfig = null;
-        try {
-            firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
-        } catch (e) {
-            firebaseConfig = null;
-        }
+        
+        const firebaseConfig = {
+  apiKey: "AIzaSyB9M6xzjzdQlJCL7mAJwPoxoWQYgGVYQOk",
+  authDomain: "gs-malunong.firebaseapp.com",
+  projectId: "gs-malunong",
+  storageBucket: "gs-malunong.firebasestorage.app",
+  messagingSenderId: "999953870249",
+  appId: "1:999953870249:web:bfb2b38770a3ecfad468b8",
+  measurementId: "G-RHQVVHPMTB"
+};
 
         let app = null;
         let db = null;
