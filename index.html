@@ -856,6 +856,8 @@
                 const isActive = id === activeListId;
                 const count = allItems.filter(i => i.listId === id && !i.completed).length;
                 return `
+                <div class="flex items-center gap-1">
+
                     <button type="button" data-list-id="${id}" class="select-list-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl text-left transition-all ${isActive ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 font-semibold ring-1 ring-indigo-200/70 dark:ring-indigo-800/60' : 'hover:bg-slate-100 dark:hover:bg-slate-800/70 text-slate-700 dark:text-slate-300'}">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="text-lg leading-none">${list.emoji || '📋'}</span>
@@ -863,6 +865,9 @@
                         </div>
                         ${count > 0 ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${count}</span>` : ''}
                     </button>
+                    <button type="button" class="del-list-btn p-2 text-slate-400 hover:text-red-500 rounded-lg transition" data-id="${id}" title="Delete list">🗑️</button>
+</div>
+
                 `;
             }).join('');
 
@@ -872,6 +877,25 @@
                     closeSidebar();
                 });
             });
+                container.querySelectorAll('.del-list-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const delId = btn.dataset.id;
+            const name = allLists[delId]?.title || allLists[delId]?.name || 'this checklist';
+            if (!confirm(`Delete "${name}" from your saved lists?`)) return;
+
+            delete allLists[delId];
+            allItems = allItems.filter(item => item.listId !== delId);
+            savedListIds = savedListIds.filter(lid => lid !== delId);
+
+            if (activeListId === delId) {
+                activeListId = Object.keys(allLists)[0] || null;
+            }
+            renderSidebar();
+            if (typeof renderActiveList === 'function') renderActiveList();
+        });
+    });
+
         }
 
         // Render Active List Header & Items
