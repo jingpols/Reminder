@@ -1459,6 +1459,7 @@
             const category = document.getElementById('newItemCategory').value;
             const assignee = document.getElementById('newItemAssignee').value.trim();
             const dueAt = document.getElementById('newItemDue').value || null;
+const priority = document.getElementById('newItemPriority')?.value || 'medium';
 
             input.value = '';
             document.getElementById('newItemAssignee').value = '';
@@ -1472,8 +1473,7 @@
                     category,
                     assignee,
                     dueAt,
-                    const priority = document.getElementById('newItemPriority')?.value || 'medium';
-
+                    
                     priority,
 
                     completed: false,
