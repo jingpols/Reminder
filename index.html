@@ -1204,6 +1204,8 @@
             document.getElementById('editItemId').value = item.id;
             document.getElementById('editItemText').value = item.text || '';
             document.getElementById('editItemCategory').value = item.category || 'Tasks';
+            document.getElementById('editItemPriority').value = item.priority || 'medium';
+
             document.getElementById('editItemAssignee').value = item.assignee || '';
             document.getElementById('editItemDue').value = item.dueAt || '';
             openModal('editItemModal');
