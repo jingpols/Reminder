@@ -925,6 +925,11 @@
                 .filter(item => item.listId === activeListId)
                 .sort((a, b) => {
                     if (a.completed !== b.completed) return a.completed ? 1 : -1;
+                                const prioRank = { high: 3, medium: 2, low: 1 };
+            const pa = prioRank[a.priority] || 2;
+            const pb = prioRank[b.priority] || 2;
+            if (pa !== pb) return pb - pa;
+
                     return (b.createdAt || 0) - (a.createdAt || 0);
                 });
 
