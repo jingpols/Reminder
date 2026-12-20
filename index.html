@@ -265,7 +265,7 @@
 
                 <!-- Quick Add Item Card -->
                 <section class="bg-white dark:bg-slate-900 rounded-3xl p-3 sm:p-4 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-                    <form id="addItemForm" class="flex flex-col gap-3">
+                    <form id="addItemForm" class="flex flex-col gap-2">
                         <div class="flex items-center gap-2">
                             <input
                                 type="text"
@@ -289,36 +289,42 @@
                         </div>
 
                         <!-- Optional Details Row -->
-                        <div class="flex flex-wrap items-center gap-2 text-xs">
-                            <select id="newItemCategory" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
-                                <option value="Tasks">📝 Tasks</option>
-                                <option value="Food">🍔 Food</option>
-                                <option value="Gear">🎒 Gear</option>
-                                <option value="Bills">💸 Bills</option>
-                                <option value="Other">📌 Other</option>
-                            </select>
-<select id="newItemPriority" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium outline-none focus:ring-2 focus:ring-indigo-500">
-    <option value="high">🔴 High</option>
-    <option value="medium" selected>🟡 Normal</option>
-    <option value="low">🟢 Low</option>
-</select>
+<div class="flex flex-col gap-1.5">
+    <!-- Row 1: Category + Priority -->
+    <div class="grid grid-cols-2 gap-1.5">
+        <select id="newItemCategory" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Tasks">📝 Tasks</option>
+            <option value="Food">🍔 Food</option>
+            <option value="Gear">🎒 Gear</option>
+            <option value="Bills">💸 Bills</option>
+            <option value="Other">📌 Other</option>
+        </select>
+        <select id="newItemPriority" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="high">🔴 High</option>
+            <option value="medium" selected>🟡 Normal</option>
+            <option value="low">🟢 Low</option>
+        </select>
+    </div>
 
-                            <input
-                                type="text"
-                                id="newItemAssignee"
-                                list="memberSuggestions"
-                                placeholder="Assign to (optional)"
-                                class="w-36 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-                            >
-                            <datalist id="memberSuggestions"></datalist>
+    <!-- Row 2: Assign to + Due Date -->
+    <div class="grid grid-cols-2 gap-1.5">
+        <input
+            type="text"
+            id="newItemAssignee"
+            list="memberSuggestions"
+            placeholder="Assign to"
+            class="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+        <datalist id="memberSuggestions"></datalist>
+        <input
+            type="datetime-local"
+            id="newItemDue"
+            class="w-full min-w-0 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-2 text-xs outline-none focus:ring-2 focus:ring-indigo-500"
+            title="Optional due date & time"
+        >
+    </div>
+</div>
 
-                            <input
-                                type="datetime-local"
-                                id="newItemDue"
-                                class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 text-slate-600 dark:text-slate-300"
-                                title="Optional due date & time reminder"
-                            >
-                        </div>
                     </form>
                 </section>
 
