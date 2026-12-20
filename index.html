@@ -1566,7 +1566,6 @@ const priority = document.getElementById('newItemPriority')?.value || 'medium';
             }
             try {
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'items', id), {
-                    text, category, assignee, dueAt
                                 text, category, assignee, dueAt, priority
 
                 });
