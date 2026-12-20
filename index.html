@@ -1080,6 +1080,12 @@
                     lastSeen: Date.now()
                 }, { merge: true });
             } catch (e) {}
+                    const onlineKey = `squadlist_online_${activeListId}`;
+        if (!sessionStorage.getItem(onlineKey)) {
+            sessionStorage.setItem(onlineKey, '1');
+            await logActivity('went online');
+        }
+
         }
 
         async function saveUserProfile() {
