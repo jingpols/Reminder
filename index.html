@@ -958,6 +958,17 @@
                 const due = formatDueBadge(item.dueAt, item.completed);
                 const creatorColor = getAvatarColor(item.createdByName);
                 const creatorInit = getInitials(item.createdByName);
+            const prioBadge = item.priority === 'high'
+
+                const prioBadge = item.priority === 'high'
+             ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">🔴 High</span>'
+             : item.priority === 'low'
+             ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">🟢 Low</span>'
+             : '';
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">🔴 High</span>'
+                : item.priority === 'low'
+                ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">🟢 Low</span>'
+                : '';
 
                 return `
                     <div class="item-enter group bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-slate-800 hover:border-indigo-200 dark:hover:border-indigo-900/60 shadow-xs transition-all flex items-start gap-3 ${item.completed ? 'opacity-70' : ''}">
@@ -974,6 +985,9 @@
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${cat.cls}">
                                     ${cat.emoji} ${escapeHtml(item.category || 'Tasks')}
                                 </span>
+                                ${prioBadge}
+
+         
 
                                 ${item.assignee ? `
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/60">
