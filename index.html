@@ -1472,6 +1472,10 @@
                     category,
                     assignee,
                     dueAt,
+                    const priority = document.getElementById('newItemPriority')?.value || 'medium';
+
+                    priority,
+
                     completed: false,
                     createdBy: currentUserId,
                     createdByName: nickname || 'You',
@@ -1487,6 +1491,8 @@
                     listId: activeListId,
                     text,
                     category,
+                    priority,
+
                     assignee,
                     dueAt,
                     completed: false,
