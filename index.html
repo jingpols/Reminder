@@ -973,7 +973,7 @@
                 const creatorColor = getAvatarColor(item.createdByName);
                 const creatorInit = getInitials(item.createdByName);
                      const prioBadge = item.priority === 'high'
-             ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">🔴 High</span>'
+             ? '<span class="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">🔴 High</span>'
              : item.priority === 'low'
              ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">🟢 Low</span>'
              : '';
@@ -989,8 +989,9 @@
                         <div class="flex-1 min-w-0">
                             <p class="text-sm sm:text-[15px] font-medium break-words ${item.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'}">${escapeHtml(item.text)}</p>
 
-                            <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border ${cat.cls}">
+                            <div class="flex flex-nowrap items-center gap-1 mt-1 overflow-x-auto no-scrollbar">
+
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium border ${cat.cls}">
                                     ${cat.emoji} ${escapeHtml(item.category || 'Tasks')}
                                 </span>
                                 ${prioBadge}
