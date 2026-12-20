@@ -1545,6 +1545,8 @@ const priority = document.getElementById('newItemPriority')?.value || 'medium';
             const category = document.getElementById('editItemCategory').value;
             const assignee = document.getElementById('editItemAssignee').value.trim();
             const dueAt = document.getElementById('editItemDue').value || null;
+            const priority = document.getElementById('editItemPriority')?.value || 'medium';
+
             if (!id || !text) return;
 
             if (!isLiveMode || !currentUser || !db) {
@@ -1554,6 +1556,8 @@ const priority = document.getElementById('newItemPriority')?.value || 'medium';
                     item.category = category;
                     item.assignee = assignee;
                     item.dueAt = dueAt;
+                                item.priority = priority;
+
                 }
                 closeAllModals();
                 renderActiveList();
@@ -1563,6 +1567,8 @@ const priority = document.getElementById('newItemPriority')?.value || 'medium';
             try {
                 await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'items', id), {
                     text, category, assignee, dueAt
+                                text, category, assignee, dueAt, priority
+
                 });
                 closeAllModals();
                 showToast('Item updated');
