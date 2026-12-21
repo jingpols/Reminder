@@ -1133,6 +1133,7 @@
         }
 
         async function createStarterListInCloud() {
+            return;
             const code = generateRoomCode();
             const listRef = doc(collection(db, 'artifacts', appId, 'public', 'data', 'lists'));
             await setDoc(listRef, {
