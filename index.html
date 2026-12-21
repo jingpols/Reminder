@@ -899,7 +899,7 @@
                 });
             });
                 container.querySelectorAll('.del-list-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', async(e) => {
             e.stopPropagation();
             const delId = btn.dataset.id;
             const name = allLists[delId]?.title || allLists[delId]?.name || 'this checklist';
@@ -908,7 +908,16 @@
             delete allLists[delId];
             allItems = allItems.filter(item => item.listId !== delId);
             savedListIds = savedListIds.filter(lid => lid !== delId);
+if (isLiveMode && currentUser && db) {
+    try {
+        await saveUserProfile();
+    } catch (err) {}
+    try {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lists', delId));
+    } catch (err) {}
+}
 
+            
             if (activeListId === delId) {
                 activeListId = Object.keys(allLists)[0] || null;
             }
